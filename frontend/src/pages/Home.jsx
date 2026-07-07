@@ -1,79 +1,67 @@
 import { useState } from "react";
-import BookCard from "../components/BookCard";
-import { searchBooks } from "../services/api";
+import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 function Home() {
+    const [file, setFile] = useState(null);
+    const navigate = useNavigate();
+    async function uploadPDF() {
+        if (!file) {
+            alert("Choose a PDF first");
+            return;
+        }
 
-    const [query, setQuery] = useState("");
+        const formData = new FormData();
+        formData.append("file", file);
 
-    const [books, setBooks] = useState([]);
+        const res = await fetch("http://127.0.0.1:5000/upload", {
+            method: "POST",
+            body: formData,
+        });
 
-    async function handleSearch(){
+        const data = await res.json();
 
-        if(!query.trim()) return;
-
-        const data = await searchBooks(query);
-
-        setBooks(data);
-
+        if (res.ok) {
+            navigate("/reader", {
+                state: {
+                    filename: data.filename,
+                },
+            });
+        } else {
+            alert(data.error);
+        }
     }
 
     return (
+        <div className="home">
+            <div className="home-card">
+                <h1>NovelWorld AI</h1>
+                <h2>Upload your PDF</h2>
 
-        <div className="app">
+                <div className="home-file-row">
+                    <input
+                        type="file"
+                        accept=".pdf"
+                        onChange={(e) => setFile(e.target.files[0])}
+                    />
+                </div>
 
-            <h1>📚 NovelVerse</h1>
+                <div className="home-actions">
+                    <button className="btn btn-primary btn-block" onClick={uploadPDF}>
+                        Upload PDF
+                    </button>
 
-            <div className="searchBox">
+                    <div className="home-divider">or</div>
 
-                <input
-
-                    placeholder="Search books, authors or genres..."
-
-                    value={query}
-
-                    onChange={(e)=>setQuery(e.target.value)}
-
-                    onKeyDown={(e)=>{
-
-                        if(e.key==="Enter") handleSearch();
-
-                    }}
-
-                />
-
-                <button onClick={handleSearch}>
-
-                    Search
-
-                </button>
-
+                    <Link to="/recommendations">
+                        <button className="btn btn-secondary btn-block">
+                            Browse Recommendations
+                        </button>
+                    </Link>
+                </div>
             </div>
-
-            <div className="books">
-
-                {
-
-                    books.map(book=>
-
-                        <BookCard
-
-                            key={book.id}
-
-                            book={book}
-
-                        />
-
-                    )
-
-                }
-
-            </div>
-
         </div>
-
     );
-
 }
 
 export default Home;
